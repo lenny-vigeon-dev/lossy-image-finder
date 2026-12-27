@@ -1,0 +1,18 @@
+general:
+  # Required
+  dataset_path: "../_datasets/png/"
+  # Required. Will be created if not exists. Where the model will be saved
+  models_dir: "./models/"
+  # Required. Will be created if not exists. Where the model checkpoints will be saved
+  checkpoint_dir: "./checkpoints"
+  # Required
+  batch_size: 8
+  # Required
+  learning_rate: 0.00005
+  # Optional
+  mlflow_tracking_uri: "http://127.0.0.1:9999"
+  # Optional
+  validation_ratio: 0.05
+  use_amp: true
+  validation_workers: 2
+  split_seed: 42
