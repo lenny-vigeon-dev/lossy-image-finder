@@ -1,5 +1,6 @@
 datasets/
 checkpoints/
+crops_cache/
 mlruns/
 .vscode/
 .viewer_cache/

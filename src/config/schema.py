@@ -9,6 +9,8 @@ class ConfigGeneral(BaseModel):
   dataset_path: Path
   models_dir: Path
   checkpoint_dir: Path
+  # Where the prepared training crops are kept, about 400 MB per epoch. None = prepare them again at every training
+  crops_cache_dir: Path | None = None
   batch_size: int = Field(gt=0)
   learning_rate: float = Field(gt=0, allow_inf_nan=False)
   # Also keep a running average of the generator's weights (0.9999 = roughly the last 10000 steps). None = off

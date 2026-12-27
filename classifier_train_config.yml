@@ -5,6 +5,8 @@ general:
   models_dir: "./models/"
   # Required. Will be created if not exists. Where the model checkpoints will be saved
   checkpoint_dir: "./checkpoints"
+  # Optional. The prepared training crops, reused by the next trainings (about 400 MB per epoch). Remove the line to disable it
+  crops_cache_dir: "./crops_cache"
   # Required
   batch_size: 8
   # Required

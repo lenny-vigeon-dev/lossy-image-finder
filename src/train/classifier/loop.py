@@ -12,6 +12,7 @@ from src.config.schema import ConfigGeneral
 from src.config.argparse import ParsedArgs
 from src.models.classifiers import AClassifierModel
 from src.train.classifier import MODEL_CATEGORY
+from src.train.classifier.crops_cache import CachedTrainLoader
 from src.train.classifier.checkpoints import checkpoint_path, copy_checkpoints_to_mlflow, wipe_old_checkpoints
 from src.train.classifier.report import confusion_matrix, format_accuracy_table, format_confusion_matrix, dictifyAccuracy
 
@@ -57,7 +58,7 @@ def save_epoch(
 
 def train_one_epoch(
     model: AClassifierModel,
-    dataloader: DataLoader,
+    dataloader: DataLoader | CachedTrainLoader,
     criterion: nn.Module,
     optimizer: Optimizer,
     device: torch.device,
@@ -149,7 +150,7 @@ def validate(
 
 def train(
     model: AClassifierModel,
-    train_loader: DataLoader,
+    train_loader: DataLoader | CachedTrainLoader,
     validation_loader: DataLoader,
     device: torch.device,
     args: ParsedArgs,
@@ -177,6 +178,8 @@ def train(
 
     try:
         for epoch in range(args.start_epoch, end_epoch):
+            if isinstance(train_loader, CachedTrainLoader):
+                train_loader.set_epoch(epoch)
             train_loss, train_accuracy, train_confusion = train_one_epoch(
                 model=model,
                 dataloader=train_loader,

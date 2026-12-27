@@ -11,6 +11,7 @@ from torchvision.transforms import functional as TF
 from src.config.schema import ConfigGeneral
 from src.dataloaders import COMPRESSIONS, COMPRESSORS, MAX_DEZOOMS
 from src.models.classifiers import AClassifierModel
+from src.train.classifier.crops_cache import CachedTrainLoader, cached_train_loader
 
 # Lossless formats only: a JPEG or WebP source already has artifacts, and would be wrongly labeled "clean"
 IMAGE_SUFFIXES: set[str] = {".png", ".bmp"}
@@ -138,7 +139,7 @@ def load_dataloaders(
     train_workers: int,
     model: AClassifierModel,
     device: torch.device
-) -> tuple[DataLoader, DataLoader]:
+) -> tuple[DataLoader | CachedTrainLoader, DataLoader]:
     """Split the images of the dataset folder into train/validation, and return both loaders."""
     files = list_images(general.dataset_path)
     if len(files) < 2:
@@ -169,6 +170,10 @@ def load_dataloaders(
         pin_memory=torch.cuda.is_available(),
         persistent_workers=False,  # read only once, before the training: the workers then close and free their RAM
     )
+    if general.crops_cache_dir is not None:
+        train_loader = cached_train_loader(
+            train_loader, train_dataset.files, model.classes, model.input_resolution, general.crops_cache_dir, device
+        )
     # train_loader.to(device)
     # validation_loader.to(device)
     return train_loader, validation_loader
