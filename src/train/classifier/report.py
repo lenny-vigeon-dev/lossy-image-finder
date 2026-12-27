@@ -41,6 +41,22 @@ def accuracy_per_class(classes: list[str], confusion: Tensor) -> dict[str, tuple
     counts["TOTAL"] = (int(confusion.trace()), int(confusion.sum()))
     return counts
 
+def dictifyAccuracy(
+    classes: list[str],
+    train_confusion: Tensor,
+    validation_confusion: Tensor
+) -> dict[str, float]:
+    final_dict: dict[str, float] = {}
+
+    train_dict = accuracy_per_class(classes, train_confusion)
+    val_dict = accuracy_per_class(classes, validation_confusion)
+
+    for k, (correct, total) in train_dict.items():
+        final_dict["Train" + k] = correct / max(total, 1)
+    for k, (correct, total) in val_dict.items():
+        final_dict["Validation" + k] = correct / max(total, 1)
+    return final_dict
+
 
 def format_accuracy_table(classes: list[str], train_confusion: Tensor, validation_confusion: Tensor) -> str:
     train_counts = accuracy_per_class(classes, train_confusion)

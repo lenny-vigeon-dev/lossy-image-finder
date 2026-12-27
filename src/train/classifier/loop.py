@@ -13,7 +13,7 @@ from src.config.argparse import ParsedArgs
 from src.models.classifiers import AClassifierModel
 from src.train.classifier import MODEL_CATEGORY
 from src.train.classifier.checkpoints import checkpoint_path, copy_checkpoints_to_mlflow, wipe_old_checkpoints
-from src.train.classifier.report import confusion_matrix, format_accuracy_table, format_confusion_matrix
+from src.train.classifier.report import confusion_matrix, format_accuracy_table, format_confusion_matrix, dictifyAccuracy
 
 EXPERIMENT_NAME: str = "Compression Classifier"
 
@@ -208,7 +208,9 @@ def train(
                 "TrainAccuracy": train_accuracy,
                 "ValidationCrossEntropyLoss": validation_loss,
                 "ValidationAccuracy": validation_accuracy,
-            }, step=epoch)
+            } |
+            dictifyAccuracy(model.classes, train_confusion, validation_confusion)
+            , step=epoch)
 
             save_epoch(model, model_name, conf.general, run_name, epoch)
             saved_epochs.append(epoch + 1)
