@@ -29,6 +29,26 @@ from .classifier3 import Classifier3
 from .classifier3a import Classifier3a
 from .classifier3b import Classifier3b
 from .classifier3c import Classifier3c
+from .classifier3d import Classifier3d
+from .classifier3e import Classifier3e
+from .classifier3f import Classifier3f
+from .classifier3g import Classifier3g
+from .classifier3h import Classifier3h
+from .classifier3i import Classifier3i
+from .classifier3j import Classifier3j
+from .classifier3k import Classifier3k
+from .classifier3l import Classifier3l
+from .classifier3m import Classifier3m
+from .classifier3n import Classifier3n
+from .classifier3o import Classifier3o
+from .classifier3p import Classifier3p
+from .classifier3q import Classifier3q
+from .classifier3r import Classifier3r
+from .classifier3s import Classifier3s
+from .classifier3t import Classifier3t
+from .classifier3u import Classifier3u
+from .classifier3v import Classifier3v
+from .classifier3w import Classifier3w
 
 CLASSIFIER_ARCHS: dict[str, Any] = {
     "classifier1": Classifier1,
@@ -37,6 +57,26 @@ CLASSIFIER_ARCHS: dict[str, Any] = {
     "classifier3a": Classifier3a,
     "classifier3b": Classifier3b,
     "classifier3c": Classifier3c,
+    "classifier3d": Classifier3d,
+    "classifier3e": Classifier3e,
+    "classifier3f": Classifier3f,
+    "classifier3g": Classifier3g,
+    "classifier3h": Classifier3h,
+    "classifier3i": Classifier3i,
+    "classifier3j": Classifier3j,
+    "classifier3k": Classifier3k,
+    "classifier3l": Classifier3l,
+    "classifier3m": Classifier3m,
+    "classifier3n": Classifier3n,
+    "classifier3o": Classifier3o,
+    "classifier3p": Classifier3p,
+    "classifier3q": Classifier3q,
+    "classifier3r": Classifier3r,
+    "classifier3s": Classifier3s,
+    "classifier3t": Classifier3t,
+    "classifier3u": Classifier3u,
+    "classifier3v": Classifier3v,
+    "classifier3w": Classifier3w,
 }
 
 def load_model(model_path: Path, device: torch.device) -> AClassifierModel:
