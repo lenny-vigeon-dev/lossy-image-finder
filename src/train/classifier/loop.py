@@ -14,6 +14,7 @@ from src.models.classifiers import AClassifierModel
 from src.train.classifier import MODEL_CATEGORY
 from src.train.classifier.crops_cache import CachedTrainLoader
 from src.train.classifier.checkpoints import checkpoint_path, copy_checkpoints_to_mlflow, wipe_old_checkpoints
+from src.train.classifier.epoch_log import print_and_log, start_epoch_log
 from src.train.classifier.report import confusion_matrix, format_accuracy_table, format_confusion_matrix, dictifyAccuracy
 
 EXPERIMENT_NAME: str = "Compression Classifier"
@@ -170,6 +171,7 @@ def train(
     validation_batches: list[tuple[Tensor, Tensor]] = precompute_batches(validation_loader, "Precomputing validation")
 
     end_epoch: int = args.start_epoch + args.epochs
+    start_epoch_log(model.name, args.start_epoch + 1, end_epoch)
     model_name: str | None = None
     run_name: str | None = None
     runs_dir: Path = conf.general.checkpoint_dir / MODEL_CATEGORY
@@ -198,8 +200,8 @@ def train(
 
             print(f"\nEpoch {epoch + 1}/{end_epoch} - Accuracy per class")
             print(format_accuracy_table(model.classes, train_confusion, validation_confusion))
-            print("\nConfusion matrix (validation)")
-            print(format_confusion_matrix(model.classes, validation_confusion) + "\n")
+            print_and_log(f"\nEpoch {epoch + 1}/{end_epoch} - Confusion matrix (validation)")
+            print_and_log(format_confusion_matrix(model.classes, validation_confusion) + "\n")
 
             if first_epoch:
                 first_epoch = False

@@ -1,6 +1,7 @@
 datasets/
 checkpoints/
 /models/
+/logs/
 crops_cache/
 mlruns/
 .vscode/
