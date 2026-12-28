@@ -104,6 +104,40 @@ def metrics(compressions: list[str], train_confusion: Tensor, validation_confusi
     return result
 
 
+def answer_sums(logits: Tensor, labels: Tensor) -> Tensor:
+    """To add up over the batches, shape (2, 2, compressions): the sum of the answers (0 to 1) and the number of images,
+    each for the images with the compression, then for the ones without it."""
+    answers = logits.sigmoid()
+    without = 1 - labels
+    return torch.stack([
+        torch.stack([(answers * labels).sum(dim=0), (answers * without).sum(dim=0)]),
+        torch.stack([labels.sum(dim=0), without.sum(dim=0)]),
+    ])
+
+
+def average_answers(sums: Tensor) -> Tensor:
+    """Shape (2, compressions): the average answer on the images with the compression, then on the ones without it."""
+    return sums[0] / sums[1].clamp(min=1)
+
+
+def gap_metrics(compressions: list[str], train_answers: Tensor, validation_answers: Tensor) -> dict[str, float]:
+    """For MLflow: average answer with the compression - without it. 0 = can't see it, 1 = perfect."""
+    result: dict[str, float] = {}
+    for prefix, answers in (("Train", train_answers), ("Validation", validation_answers)):
+        for name, gap in zip(compressions, (answers[0] - answers[1]).tolist()):
+            result[f"{prefix}{name}Gap"] = gap
+    return result
+
+
+def format_answer_table(compressions: list[str], answers: Tensor) -> str:
+    """The percentages before they become yes or no: they move long before the first answer above 50%."""
+    header = f"{'Compression':<11} | Images with it | Images without it |   Gap"
+    lines = [header, "-" * len(header)]
+    for name, present, absent in zip(compressions, *answers.tolist()):
+        lines.append(f"{name:<11} | {present:>14.1%} | {absent:>17.1%} | {100 * (present - absent):>5.1f}")
+    return "\n".join(lines)
+
+
 def format_summary(compressions: list[str], train_confusion: Tensor, validation_confusion: Tensor) -> str:
     pair = (train_confusion, validation_confusion)
     rows = {

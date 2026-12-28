@@ -17,10 +17,14 @@ from src.train.classifier.checkpoints import checkpoint_path, copy_checkpoints_t
 from src.train.classifier.epoch_log import print_and_log, start_epoch_log
 from src.train.classifier.report import confusion_matrix, format_confusion_matrix
 from src.train.classifier.report_multilabel import (
+    answer_sums,
+    average_answers,
+    format_answer_table,
     format_exact_confusion_matrix,
     format_mix_table,
     format_summary,
     format_yes_no_table,
+    gap_metrics,
     metrics,
     to_combinations,
     to_single_label_confusion,
@@ -34,7 +38,7 @@ def train_one_epoch(
     optimizer: Optimizer,
     device: torch.device,
     description: str,
-) -> tuple[float, Tensor]:
+) -> tuple[float, Tensor, Tensor]:
     model.train()
 
     total_loss: float = 0.0
@@ -42,6 +46,7 @@ def train_one_epoch(
     total_samples: int = 0
     combination_count: int = 2 ** len(model.classes)  # every possible answer, from clean to all the compressions
     confusion: Tensor = torch.zeros(combination_count, combination_count, dtype=torch.long, device=device)
+    sums: Tensor = torch.zeros(2, 2, len(model.classes), device=device)
     progress = tqdm(dataloader, desc=description, unit="batch")
 
     for images, labels in progress:
@@ -63,12 +68,13 @@ def train_one_epoch(
         total_correct += (predicted == real).sum().item()
         total_samples += batch_size
         confusion += confusion_matrix(real, predicted, combination_count)
+        sums += answer_sums(logits.detach(), labels)
         progress.set_postfix(loss=f"{total_loss / total_samples:.4f}", exact=f"{total_correct / total_samples:.2%}")
 
     if total_samples == 0:
         raise ValueError("The training dataloader is empty.")
 
-    return total_loss / total_samples, confusion
+    return total_loss / total_samples, confusion, average_answers(sums)
 
 
 def validate(
@@ -77,7 +83,7 @@ def validate(
     criterion: nn.Module,
     device: torch.device,
     description: str,
-) -> tuple[float, Tensor]:
+) -> tuple[float, Tensor, Tensor]:
     model.eval()
 
     total_loss: float = 0.0
@@ -85,6 +91,7 @@ def validate(
     total_samples: int = 0
     combination_count: int = 2 ** len(model.classes)  # every possible answer, from clean to all the compressions
     confusion: Tensor = torch.zeros(combination_count, combination_count, dtype=torch.long, device=device)
+    sums: Tensor = torch.zeros(2, 2, len(model.classes), device=device)
     progress = tqdm(batches, desc=description, unit="batch")
 
     with torch.inference_mode():
@@ -102,12 +109,13 @@ def validate(
             total_correct += (predicted == real).sum().item()
             total_samples += batch_size
             confusion += confusion_matrix(real, predicted, combination_count)
+            sums += answer_sums(logits.detach(), labels)
             progress.set_postfix(loss=f"{total_loss / total_samples:.4f}", exact=f"{total_correct / total_samples:.2%}")
 
     if total_samples == 0:
         raise ValueError("The validation dataloader is empty.")
 
-    return total_loss / total_samples, confusion
+    return total_loss / total_samples, confusion, average_answers(sums)
 
 
 def train_multilabel(
@@ -142,7 +150,7 @@ def train_multilabel(
         for epoch in range(args.start_epoch, end_epoch):
             if isinstance(train_loader, CachedTrainLoader):
                 train_loader.set_epoch(epoch)
-            train_loss, train_confusion = train_one_epoch(
+            train_loss, train_confusion, train_answers = train_one_epoch(
                 model=model,
                 dataloader=train_loader,
                 criterion=criterion,
@@ -151,7 +159,7 @@ def train_multilabel(
                 description=f"Epoch {epoch + 1}/{end_epoch} [train]",
             )
 
-            validation_loss, validation_confusion = validate(
+            validation_loss, validation_confusion, validation_answers = validate(
                 model=model,
                 batches=validation_batches,
                 criterion=criterion,
@@ -164,7 +172,9 @@ def train_multilabel(
             print(format_summary(model.classes, train_confusion, validation_confusion))
             print("\nYes / no per compression")
             print(format_yes_no_table(model.classes, train_confusion, validation_confusion))
-            print_and_log(f"\nEpoch {epoch + 1}/{end_epoch} - Confusion matrix like V3 (validation)")
+            print_and_log(f"\nEpoch {epoch + 1}/{end_epoch} - Average answer (validation)")
+            print_and_log(format_answer_table(model.classes, validation_answers))
+            print_and_log("\nConfusion matrix like V3 (validation)")
             print_and_log(format_confusion_matrix(model.classes + ["clean", "mix"], single_label_confusion))
             print_and_log("\nMix exactness (validation)")
             print_and_log(format_mix_table(model.classes, validation_confusion) + "\n")
@@ -177,7 +187,8 @@ def train_multilabel(
                 "TrainBCELoss": train_loss,
                 "ValidationBCELoss": validation_loss,
             } |
-            metrics(model.classes, train_confusion, validation_confusion)
+            metrics(model.classes, train_confusion, validation_confusion) |
+            gap_metrics(model.classes, train_answers, validation_answers)
             , step=epoch)
 
             save_epoch(model, model_name, conf.general, run_name, epoch)
@@ -185,8 +196,9 @@ def train_multilabel(
             if validation_loss < best_validation_loss:
                 best_validation_loss = validation_loss
                 best_epoch = epoch + 1
-        print_and_log("\nExact confusion matrix (validation, last epoch, %)")
-        print_and_log(format_exact_confusion_matrix(model.classes, validation_confusion) + "\n")
+        # On the training images: the validation only has about 15 images of each pair
+        print_and_log("\nExact confusion matrix (train, last epoch, %)")
+        print_and_log(format_exact_confusion_matrix(model.classes, train_confusion) + "\n")
         status = "FINISHED"
     except KeyboardInterrupt:
         status = "KILLED"
