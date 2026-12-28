@@ -75,7 +75,7 @@ def train_one_epoch(
 
     for images, labels in progress:
         images = images.to(device)
-        labels = labels.to(device, dtype=torch.long)
+        labels = labels.to(device)
 
         optimizer.zero_grad(set_to_none=True)
 
@@ -126,7 +126,7 @@ def validate(
     with torch.inference_mode():
         for images, labels in progress:
             images = images.to(device)
-            labels = labels.to(device, dtype=torch.long)
+            labels = labels.to(device)
 
             logits: Tensor = model(images)
             loss: Tensor = criterion(logits, labels)
@@ -155,7 +155,6 @@ def train(
     device: torch.device,
     args: ParsedArgs,
     conf: Config
-
 ) -> None:
     logger = get_logger()
 

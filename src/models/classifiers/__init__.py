@@ -6,6 +6,7 @@ import os
 
 from src.logger import get_logger
 from src.dataloaders import COMPRESSIONS
+from src.train.classifier.label_format import LabelFormat
 
 DEFAULT_CLASSES: list[str] = COMPRESSIONS + ["clean", "mix"]
 
@@ -14,7 +15,8 @@ class AClassifierModel(nn.Module):
         input_resolution: tuple[int, int],
         output_classes: list[str],
         name: str = "Unnamed Classifier Model",
-        description: str = "No description provided"
+        description: str = "No description provided",
+        label_format: LabelFormat = "SingleLabel"
     ) -> None:
         super(AClassifierModel, self).__init__()
 
@@ -22,15 +24,18 @@ class AClassifierModel(nn.Module):
         self.description: str = description
         self.classes: list[str] = output_classes
         self.input_resolution: tuple[int, int] = input_resolution
+        self.label_format: LabelFormat = label_format
 
 from .classifier1 import Classifier1
 from .classifier2 import Classifier2
 from .classifier3v import Classifier3v
+from .classifier4 import Classifier4
 
 CLASSIFIER_ARCHS: dict[str, Any] = {
     "classifier1": Classifier1,
     "classifier2": Classifier2,
     "classifier3v": Classifier3v,
+    "classifier4": Classifier4,
 }
 
 def load_model(model_path: Path, device: torch.device) -> AClassifierModel:

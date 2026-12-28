@@ -30,13 +30,18 @@ FREE_SPACE_MARGIN: int = 10 * 1024 ** 3  # bytes always left free on the disk
 Batch = tuple[Tensor, Tensor]
 
 
-def cache_key(files: list[Path], classes: list[str], input_resolution: tuple[int, int]) -> str:
+def cache_key(
+    files: list[Path],
+    classes: list[str],
+    input_resolution: tuple[int, int],
+    extra_code: tuple[Path, ...] = (),
+) -> str:
     """A short id that changes as soon as the crops would no longer be the same kind: images, classes, size or code."""
     digest = hashlib.sha256()
     digest.update(repr((classes, input_resolution)).encode())
     for library in PREPARATION_LIBRARIES:
         digest.update(f"{library}={version(library)}".encode())
-    for path in PREPARATION_CODE:
+    for path in [*PREPARATION_CODE, *extra_code]:
         digest.update(path.name.encode() + path.read_bytes().replace(b"\r\n", b"\n"))  # git may change the line endings
     for path in sorted(files):
         stats = path.stat()
@@ -109,9 +114,10 @@ def cached_train_loader(
     input_resolution: tuple[int, int],
     crops_cache_dir: Path,
     device: torch.device,
+    extra_code: tuple[Path, ...] = (),  # files to watch on top of PREPARATION_CODE, for this loader only
 ) -> CachedTrainLoader:
     logger = get_logger()
-    cache_dir: Path = crops_cache_dir / cache_key(files, classes, input_resolution)
+    cache_dir: Path = crops_cache_dir / cache_key(files, classes, input_resolution, extra_code)
     logger.info("Crops cache: %s (%d epochs ready)", cache_dir, len(list(cache_dir.glob("set_*.pt"))))
     for other in sorted(crops_cache_dir.glob("*/")):
         if other != cache_dir:

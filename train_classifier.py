@@ -7,8 +7,16 @@ from src.logger import get_logger, setup_logging
 from src.get_device import get_device
 from src.models.classifiers import initialize_model
 from src.train.classifier.loop import train
+from src.train.classifier.loop_multilabel import train_multilabel
 
 from src.train.classifier.dataloader import load_dataloaders
+from src.train.classifier.dataloader_multilabel import load_dataloaders_multilabel
+
+def check_dry_run(dry_run: bool):
+    logger = get_logger()
+    if dry_run:
+        logger.info("Dry run complete")
+        exit(0)
 
 def main() -> None:
     setup_logging()
@@ -19,13 +27,19 @@ def main() -> None:
 
     model = initialize_model(device, args.model_arch, args.model, args.list_model_archs)
 
-    train_loader, val_loader = load_dataloaders(conf.general, args.workers, model, device)
+    if model.label_format == "SingleLabel":
+        train_loader, val_loader = load_dataloaders(conf.general, args.workers, model, device)
+        check_dry_run(args.dry_run)
+        train(model, train_loader, val_loader, device, args, conf)
+    elif model.label_format == "MultiLabel":
+        train_loader, val_loader = load_dataloaders_multilabel(conf.general, args.workers, model, device)
+        check_dry_run(args.dry_run)
+        train_multilabel(model, train_loader, val_loader, device, args, conf)
+    else:
+        logger.error(f"Label format unknown: {model.label_format}")
 
-    if args.dry_run:
-        logger.info("Dry run complete")
-        return
 
-    train(model, train_loader, val_loader, device, args, conf)
+
 
 
 if __name__ == "__main__":
