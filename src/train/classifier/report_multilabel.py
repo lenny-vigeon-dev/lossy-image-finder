@@ -7,7 +7,7 @@ Every score comes from one confusion matrix of these combinations: one row per r
 import torch
 from torch import Tensor
 
-from src.train.classifier.report import GRAY, RESET, accuracy_cell, dictifyAccuracy
+from src.train.classifier.report import GRAY, RESET, accuracy_cell, dictifyAccuracy, gradient, mistake_cell
 
 Count = tuple[int, int]  # correct, total
 
@@ -179,10 +179,7 @@ def format_mix_table(compressions: list[str], confusion: Tensor) -> str:
         if name == "All":
             lines.append(separator)
         counts = mix_counts(confusion, wanted)
-        mistakes = " | ".join(
-            f"{counts[kind] / counts['seen']:>7.2%}" if counts[kind] else f"{GRAY}{'-':>7}{RESET}"
-            for kind in ("missing", "extra", "both")
-        )
+        mistakes = " | ".join(mistake_cell(counts[kind], counts["seen"], 7) for kind in ("missing", "extra", "both"))
         lines.append(
             f"{name:<14} | {counts['images']:>6} | {accuracy_cell(counts['seen'], counts['images'], 11)} | "
             f"{accuracy_cell(counts['exact'], counts['seen'], 7)} | {mistakes}"
@@ -191,18 +188,23 @@ def format_mix_table(compressions: list[str], confusion: Tensor) -> str:
 
 
 def format_exact_confusion_matrix(compressions: list[str], confusion: Tensor) -> str:
-    """Every combination, in % of the row. Very wide, and the pairs have few images: only worth reading at the end."""
+    """One row per real combination, one column per answer. Each row adds up to 100%. Better on the training images: the validation has few of each pair."""
     order = sorted(range(confusion.size(0)), key=lambda combination: (len(positions(combination)), positions(combination)))
     names = {c: "".join(compressions[index][0].upper() for index in positions(c)) or "clean" for c in order}
     legend = ", ".join(f"{name[0].upper()} = {name}" for name in compressions)
-    header = f"{'Real':<5} {'images':>6} | " + " ".join(f"{names[c]:>5}" for c in order)
+    header = f"{'Real':<5} {'images':>6} | " + " ".join(f"{names[c]:>6}" for c in order)
     lines = [legend, header, "-" * len(header)]
     rows: list[list[int]] = confusion.tolist()
     for real in order:
         total = sum(rows[real])
-        cells = [
-            f"{GRAY}{'.':>5}{RESET}" if rows[real][predicted] == 0 else f"{100 * rows[real][predicted] / total:>5.0f}"
-            for predicted in order
-        ]
+        cells: list[str] = []
+        for predicted in order:
+            share = rows[real][predicted] / max(total, 1)
+            if total == 0:
+                cells.append(f"{GRAY}{'-':>6}{RESET}")
+            elif share == 0 and predicted != real:
+                cells.append(f"{GRAY}{'0%':>6}{RESET}")
+            else:  # the diagonal is the right answer: green when high. Everywhere else, green when low
+                cells.append(f"{gradient(share if predicted == real else 1 - share)}{share:>6.1%}{RESET}")
         lines.append(f"{names[real]:<5} {total:>6} | " + " ".join(cells))
     return "\n".join(lines)

@@ -28,9 +28,12 @@ def accuracy_cell(correct: int, total: int, width: int) -> str:
 
 
 def mistake_cell(mistakes: int, total: int, width: int) -> str:
-    """Share of a class mistaken for another one: green when rare, red when frequent, gray when it never happens."""
-    if mistakes == 0:
+    """Share of a class mistaken for another one: green when rare, red when frequent, a gray 0% when it never happens.
+    "-" only when there is no image of this class."""
+    if total == 0:
         return f"{GRAY}{'-':>{width}}{RESET}"
+    if mistakes == 0:
+        return f"{GRAY}{'0%':>{width}}{RESET}"
     return f"{gradient(1 - mistakes / total)}{f'{mistakes / total:.2%}':>{width}}{RESET}"
 
 

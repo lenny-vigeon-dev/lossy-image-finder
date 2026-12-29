@@ -177,7 +177,10 @@ def train_multilabel(
             print_and_log("\nConfusion matrix like V3 (validation)")
             print_and_log(format_confusion_matrix(model.classes + ["clean", "mix"], single_label_confusion))
             print_and_log("\nMix exactness (validation)")
-            print_and_log(format_mix_table(model.classes, validation_confusion) + "\n")
+            print_and_log(format_mix_table(model.classes, validation_confusion))
+            # On the training images: the validation only has about 15 images of each pair
+            print_and_log("\nExact confusion matrix (train, %)")
+            print_and_log(format_exact_confusion_matrix(model.classes, train_confusion) + "\n")
 
             if first_epoch:
                 first_epoch = False
@@ -196,9 +199,6 @@ def train_multilabel(
             if validation_loss < best_validation_loss:
                 best_validation_loss = validation_loss
                 best_epoch = epoch + 1
-        # On the training images: the validation only has about 15 images of each pair
-        print_and_log("\nExact confusion matrix (train, last epoch, %)")
-        print_and_log(format_exact_confusion_matrix(model.classes, train_confusion) + "\n")
         status = "FINISHED"
     except KeyboardInterrupt:
         status = "KILLED"
