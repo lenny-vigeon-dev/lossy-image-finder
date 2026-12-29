@@ -30,12 +30,18 @@ from .classifier1 import Classifier1
 from .classifier2 import Classifier2
 from .classifier3v import Classifier3v
 from .classifier4 import Classifier4
+from .classifier4a import Classifier4a
+from .classifier4b import Classifier4b
+from .classifier4c import Classifier4c
 
 CLASSIFIER_ARCHS: dict[str, Any] = {
     "classifier1": Classifier1,
     "classifier2": Classifier2,
     "classifier3v": Classifier3v,
     "classifier4": Classifier4,
+    "classifier4a": Classifier4a,
+    "classifier4b": Classifier4b,
+    "classifier4c": Classifier4c,
 }
 
 def load_model(model_path: Path, device: torch.device) -> AClassifierModel:
