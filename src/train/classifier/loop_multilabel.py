@@ -167,20 +167,21 @@ def train_multilabel(
                 description=f"Epoch {epoch + 1}/{end_epoch} [validation]",
             )
 
-            single_label_confusion: Tensor = to_single_label_confusion(validation_confusion, len(model.classes))
+            single_label_confusions: list[Tensor] = [
+                to_single_label_confusion(confusion, len(model.classes)) for confusion in (train_confusion, validation_confusion)
+            ]
             print(f"\nEpoch {epoch + 1}/{end_epoch}")
             print(format_summary(model.classes, train_confusion, validation_confusion))
             print("\nYes / no per compression")
             print(format_yes_no_table(model.classes, train_confusion, validation_confusion))
             print_and_log(f"\nEpoch {epoch + 1}/{end_epoch} - Average answer (validation)")
             print_and_log(format_answer_table(model.classes, validation_answers))
-            print_and_log("\nConfusion matrix like V3 (validation)")
-            print_and_log(format_confusion_matrix(model.classes + ["clean", "mix"], single_label_confusion))
+            print_and_log("\nConfusion matrix like V3 (train / validation)")
+            print_and_log(format_confusion_matrix(model.classes + ["clean", "mix"], *single_label_confusions))
             print_and_log("\nMix exactness (validation)")
             print_and_log(format_mix_table(model.classes, validation_confusion))
-            # On the training images: the validation only has about 15 images of each pair
-            print_and_log("\nExact confusion matrix (train, %)")
-            print_and_log(format_exact_confusion_matrix(model.classes, train_confusion) + "\n")
+            print_and_log("\nExact confusion matrix (train/validation)")
+            print_and_log(format_exact_confusion_matrix(model.classes, train_confusion, validation_confusion) + "\n")
 
             if first_epoch:
                 first_epoch = False

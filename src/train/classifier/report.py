@@ -79,19 +79,18 @@ def format_accuracy_table(classes: list[str], train_confusion: Tensor, validatio
     return "\n".join(lines)
 
 
-def format_confusion_matrix(classes: list[str], confusion: Tensor) -> str:
-    """Each row adds up to 100%: how the images of one real class were predicted."""
+def format_confusion_matrix(classes: list[str], train_confusion: Tensor, validation_confusion: Tensor) -> str:
+    """How the images of each real class were predicted, train / validation. Each row adds up to 100% for each."""
     corner = "Real \\ Predicted"
     name_width = max(len(name) for name in classes + [corner])
-    cell_width = max(len(name) for name in classes + ["100.00%"])
-    header = f"{corner:<{name_width}} | " + " | ".join(f"{name:>{cell_width}}" for name in classes)
+    cell_width = len("100.00% / 100.00%")
+    header = f"{corner:<{name_width}} | " + " | ".join(f"{name:^{cell_width}}" for name in classes)
 
     lines = [header, "-" * len(header)]
-    for real, row in enumerate(confusion.tolist()):
+    for real, rows in enumerate(zip(train_confusion.tolist(), validation_confusion.tolist())):
         cells = [
-            accuracy_cell(count, sum(row), cell_width) if predicted == real
-            else mistake_cell(count, sum(row), cell_width)
-            for predicted, count in enumerate(row)
+            " / ".join((accuracy_cell if predicted == real else mistake_cell)(row[predicted], sum(row), 7) for row in rows)
+            for predicted in range(len(classes))
         ]
         lines.append(f"{classes[real]:<{name_width}} | " + " | ".join(cells))
     return "\n".join(lines)

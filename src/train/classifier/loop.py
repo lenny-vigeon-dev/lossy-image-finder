@@ -200,8 +200,8 @@ def train(
 
             print(f"\nEpoch {epoch + 1}/{end_epoch} - Accuracy per class")
             print(format_accuracy_table(model.classes, train_confusion, validation_confusion))
-            print_and_log(f"\nEpoch {epoch + 1}/{end_epoch} - Confusion matrix (validation)")
-            print_and_log(format_confusion_matrix(model.classes, validation_confusion) + "\n")
+            print_and_log(f"\nEpoch {epoch + 1}/{end_epoch} - Confusion matrix (train / validation)")
+            print_and_log(format_confusion_matrix(model.classes, train_confusion, validation_confusion) + "\n")
 
             if first_epoch:
                 first_epoch = False

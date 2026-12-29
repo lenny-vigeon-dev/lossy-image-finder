@@ -187,24 +187,33 @@ def format_mix_table(compressions: list[str], confusion: Tensor) -> str:
     return "\n".join(lines)
 
 
-def format_exact_confusion_matrix(compressions: list[str], confusion: Tensor) -> str:
-    """One row per real combination, one column per answer. Each row adds up to 100%. Better on the training images: the validation has few of each pair."""
-    order = sorted(range(confusion.size(0)), key=lambda combination: (len(positions(combination)), positions(combination)))
+def exact_cell(train_row: list[int], validation_row: list[int], answer: int, right_answer: bool) -> str:
+    """Example: " 61/64% ". Gray "-" = no image of this kind, gray 0 = never answered."""
+    texts: list[str] = []
+    colors: list[str] = []
+    for row in (train_row, validation_row):
+        total = sum(row)
+        share = row[answer] / max(total, 1)
+        texts.append(f"{100 * share:.0f}" if total else "-")
+        never = total == 0 or (row[answer] == 0 and not right_answer)
+        colors.append(GRAY if never else gradient(share if right_answer else 1 - share))
+    return f"{colors[0]}{texts[0]:>3}{RESET}/{colors[1]}{texts[1] + '%':<4}{RESET}"
+
+
+def format_exact_confusion_matrix(compressions: list[str], train_confusion: Tensor, validation_confusion: Tensor) -> str:
+    """One row per real combination, one column per answer, train/validation in %. Each row adds up to 100% for each.
+    Read the pairs on the train side: the validation only has about 15 images of each."""
+    order = sorted(
+        range(train_confusion.size(0)), key=lambda combination: (len(positions(combination)), positions(combination))
+    )
     names = {c: "".join(compressions[index][0].upper() for index in positions(c)) or "clean" for c in order}
     legend = ", ".join(f"{name[0].upper()} = {name}" for name in compressions)
-    header = f"{'Real':<5} {'images':>6} | " + " ".join(f"{names[c]:>6}" for c in order)
+    header = f"{'Real':<5} {'images':>10} | " + " ".join(f"{names[c]:^8}" for c in order)
     lines = [legend, header, "-" * len(header)]
-    rows: list[list[int]] = confusion.tolist()
+    pair = (train_confusion.tolist(), validation_confusion.tolist())
     for real in order:
-        total = sum(rows[real])
-        cells: list[str] = []
-        for predicted in order:
-            share = rows[real][predicted] / max(total, 1)
-            if total == 0:
-                cells.append(f"{GRAY}{'-':>6}{RESET}")
-            elif share == 0 and predicted != real:
-                cells.append(f"{GRAY}{'0%':>6}{RESET}")
-            else:  # the diagonal is the right answer: green when high. Everywhere else, green when low
-                cells.append(f"{gradient(share if predicted == real else 1 - share)}{share:>6.1%}{RESET}")
-        lines.append(f"{names[real]:<5} {total:>6} | " + " ".join(cells))
+        rows: list[list[int]] = [confusion[real] for confusion in pair]
+        cells = [exact_cell(*rows, answer, answer == real) for answer in order]
+        images = "/".join(str(sum(row)) for row in rows)
+        lines.append(f"{names[real]:<5} {images:>10} | " + " ".join(cells))
     return "\n".join(lines)
